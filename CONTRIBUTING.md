@@ -5,7 +5,7 @@ reports, fixes, docs, tests, features, and honest questions. You don't need
 permission to help, and you don't need to be an expert. If something looks
 wrong or confusing, that is useful signal: please tell us.
 
-k4o is a Knap to Textile pipeline for Oliver.
+k4o renders Knap templates as Markdown. Use `--format oliver` for Oliver.
 
 ## Getting set up
 

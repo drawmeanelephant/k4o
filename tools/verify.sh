@@ -249,6 +249,28 @@ check_zero "CLI reads the template from stdin" "$VERIFY_DIR/35-stdin-tpl.log" \
   bash -c "printf '{{x}}!' | '$BIN' render --data-json '{\"x\":42}' | grep -q '42!'"
 check_zero "CLI --set overrides data" "$VERIFY_DIR/36-set.log" \
   bash -c "test \$('$BIN' render -t '{{v}}' --data-json '{\"v\":1}' --set v=9) = 9"
+batch_set() {
+  "$BIN" batch -t '{{ title }}' --set title=new --filename '{{ title }}.md' \
+    --output-dir "$1" --data-json "$2" "${@:3}"
+}
+batch_write() {
+  batch_set "$1" '[{"title":"old"}]' &&
+    [ ! -e "$1/old.md" ] && printf new | cmp - "$1/new.md"
+}
+batch_dry_run() {
+  local paths
+  paths=$(batch_set "$1" '[{"title":"old"}]' --dry-run) &&
+    [ "$paths" = "$1/new.md" ] && [ ! -e "$1" ]
+}
+batch_duplicate() {
+  local rc=0
+  batch_set "$1" '[{"title":"old"},{"title":"other"}]' 2>"$1.err" || rc=$?
+  [ "$rc" -eq 1 ] && grep -F 'Duplicate output filename "new.md"' "$1.err" && [ ! -e "$1" ]
+}
+check_zero "batch: --set overrides filename and content" "$VERIFY_DIR/43-write.log" batch_write "$VERIFY_DIR/43-write"
+check_zero "batch: dry run lists the overridden filename" "$VERIFY_DIR/44-dry.log" batch_dry_run "$VERIFY_DIR/44-dry"
+check_zero "batch: duplicate overridden names fail before writes" "$VERIFY_DIR/45-dup.log" batch_duplicate "$VERIFY_DIR/45-dup"
+
 check_zero "CLI -o writes output to a file" "$VERIFY_DIR/37-outfile.log" \
   bash -c "cd '$VERIFY_DIR' && '$BIN' render -t 'x{{n}}' --set n=1 -o out.md && grep -q x1 out.md"
 check_zero "validate accepts a clean template" "$VERIFY_DIR/38-validate.log" \
