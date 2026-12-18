@@ -50,8 +50,15 @@ pub fn run(
 
     var names = try arena.alloc([]const u8, rows.items.len);
     var seen = std.StringHashMap(usize).init(arena);
-    for (rows.items, 0..) |row, i| {
-        names[i] = try outputName(arena, row, i, opts, d);
+    for (rows.items, 0..) |*row, i| {
+        if (opts.sets.len > 0) {
+            if (row.value != .object) {
+                report(arena, d, "--set requires object rows in the data source", .{});
+                return error.Source;
+            }
+            for (opts.sets) |kv| try row.value.object.put(arena, kv[0], .{ .string = kv[1] });
+        }
+        names[i] = try outputName(arena, row.*, i, opts, d);
         if (seen.get(names[i])) |prior| {
             report(arena, d, "Duplicate output filename \"{s}\" from {s} record {d} and record {d}.", .{ names[i], source_path, i + 1, prior + 1 });
             return error.Source;
@@ -72,17 +79,9 @@ pub fn run(
             report(arena, d, "Output {s} already exists. Use --overwrite to replace existing files.", .{out_path});
             return error.Output;
         }
-        var data = row.value;
-        if (opts.sets.len > 0) {
-            if (data != .object) {
-                report(arena, d, "--set requires object rows in the data source", .{});
-                return error.Source;
-            }
-            for (opts.sets) |kv| try data.object.put(arena, kv[0], .{ .string = kv[1] });
-        }
         var rd = kt.Diagnostic{};
         var warnings: std.ArrayList(kt.Warning) = .empty;
-        const rendered = kt.renderFormatWithLimitWarn(arena, template, data, &rd, opts.output_format, opts.max_output, &warnings) catch |e| switch (e) {
+        const rendered = kt.renderFormatWithLimitWarn(arena, template, row.value, &rd, opts.output_format, opts.max_output, &warnings) catch |e| switch (e) {
             error.Template => {
                 report(arena, d, "record {d}: {s}", .{ i + 1, rd.message });
                 return error.Template;

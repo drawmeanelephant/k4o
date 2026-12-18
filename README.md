@@ -176,7 +176,7 @@ compare by value, so `1 == 1.0` is true regardless of representation.
 emits compact JSON — `{"k":1,"s":"x"}` — with JSON.stringify's string
 escaping and number printing. A single-element array holding a primitive
 (string, number, boolean — not `null`) unwraps to its element, so
-`{{ ["a"] }}` renders `a`. Most filters see that element too, but
+`{{ tags }}` with `{"tags":["a"]}` renders `a`. Most filters see that element too, but
 `length`, `yaml` and `yaml_property` see the array as written:
 `{{ tags | length }}` with `{"tags":["notes"]}` is `1`, and
 `{{ items | last | yaml:flow }}` with `{"items":[[1,2],[3]]}` is `[3]`.
@@ -241,8 +241,8 @@ backslash) so it cannot smuggle markup into the destination's owner.
 
 **Nested loops multiply.** A loop over an array of length *N* runs its body
 *N* times, so *L* nested loops over arrays of length *N* render *N<sup>L</sup>*
-times. Three nested loops over 300-element arrays is 27 million iterations
-from a three-line template, and a fourth level would need about 72 billion.
+times. Three nested loops over 300-element arrays run the innermost body
+27 million times. A fourth level raises that count to 8.1 billion.
 Output grows as the product, which makes it exponential from the point of
 view of anyone writing the template.
 
